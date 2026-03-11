@@ -1,0 +1,164 @@
+# Pipeline Configuration
+
+# Data Ingestion Configuration
+data_ingestion:
+  source_systems:
+    - name: "customer_database"
+      type: "postgresql"
+      connection_string: "${DB_CONNECTION_STRING}"
+      tables:
+        - "customers"
+        - "transactions"
+        - "interactions"
+    
+    - name: "product_analytics"
+      type: "api"
+      endpoint: "${ANALYTICS_API_ENDPOINT}"
+      api_key: "${ANALYTICS_API_KEY}"
+      data_types:
+        - "usage_events"
+        - "feature_adoption"
+    
+    - name: "support_system"
+      type: "csv"
+      file_path: "data/support_tickets.csv"
+      update_frequency: "daily"
+
+# Data Processing Configuration
+data_processing:
+  cleaning:
+    remove_duplicates: true
+    handle_missing_values:
+      strategy: "impute"
+      numerical_columns: "median"
+      categorical_columns: "mode"
+    
+    outlier_detection:
+      method: "iqr"
+      threshold: 1.5
+    
+    data_validation:
+      schema_validation: true
+      range_checks: true
+      null_checks: true
+
+  transformations:
+    feature_engineering:
+      create_recency_features: true
+      create_frequency_features: true
+      create_monetary_features: true
+      create_engagement_features: true
+    
+    encoding:
+      categorical_encoding: "one_hot"
+      ordinal_encoding: "label"
+    
+    scaling:
+      numerical_scaling: "standard"
+      min_max_features: []
+
+# Feature Engineering Configuration
+feature_engineering:
+  time_windows:
+    - 7  # days
+    - 30  # days
+    - 90  # days
+    - 365  # days
+  
+  feature_groups:
+    - "demographic"
+    - "behavioral"
+    - "transactional"
+    - "interaction"
+    - "product_usage"
+  
+  selection:
+    methods:
+      - "correlation_analysis"
+      - "mutual_information"
+      - "recursive_feature_elimination"
+    
+    max_features: 50
+    importance_threshold: 0.01
+
+# Model Development Configuration
+model_development:
+  algorithms:
+    - name: "random_forest"
+      type: "ensemble"
+      hyperparameters:
+        n_estimators: [100, 200, 500]
+        max_depth: [10, 20, null]
+        min_samples_split: [2, 5, 10]
+    
+    - name: "xgboost"
+      type: "gradient_boosting"
+      hyperparameters:
+        n_estimators: [100, 200, 500]
+        learning_rate: [0.01, 0.1, 0.2]
+        max_depth: [3, 6, 9]
+    
+    - name: "logistic_regression"
+      type: "linear"
+      hyperparameters:
+        C: [0.1, 1.0, 10.0]
+        penalty: ["l1", "l2"]
+
+  validation:
+    cross_validation:
+      method: "stratified_kfold"
+      n_splits: 5
+      shuffle: true
+      random_state: 42
+    
+    test_size: 0.2
+    validation_size: 0.2
+
+# Evaluation Configuration
+evaluation:
+  metrics:
+    - "accuracy"
+    - "precision"
+    - "recall"
+    - "f1_score"
+    - "roc_auc"
+    - "confusion_matrix"
+  
+  thresholds:
+    precision_min: 0.80
+    recall_min: 0.75
+    accuracy_min: 0.85
+  
+  calibration:
+    method: "isotonic"
+    n_bins: 10
+
+# Deployment Configuration
+deployment:
+  batch_scoring:
+    schedule: "0 2 * * *"  # Daily at 2 AM
+    output_format: "parquet"
+    output_location: "s3://churn-predictions/"
+  
+  model_registry:
+    registry_type: "mlflow"
+    tracking_uri: "${MLFLOW_TRACKING_URI}"
+    experiment_name: "customer_churn"
+  
+  monitoring:
+    drift_detection:
+      method: "ks_test"
+      threshold: 0.05
+      retrain_threshold: 0.1
+    
+    performance_monitoring:
+      metrics_update_frequency: "daily"
+      alert_threshold: 0.1
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file_path: "logs/pipeline.log"
+  max_file_size: "10MB"
+  backup_count: 5

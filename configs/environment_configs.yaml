@@ -1,0 +1,195 @@
+# Environment Configuration
+
+# Development Environment
+development:
+  name: "dev"
+  description: "Development environment for testing and debugging"
+
+  database:
+    host: "localhost"
+    port: 5432
+    name: "churn_dev"
+    user: "dev_user"
+    password: "${DEV_DB_PASSWORD}"
+    ssl_mode: "disable"
+
+  storage:
+    type: "local"
+    data_path: "./data/dev"
+    model_path: "./models/dev"
+    logs_path: "./logs/dev"
+
+  mlflow:
+    tracking_uri: "http://localhost:5000"
+    experiment_name: "customer_churn_dev"
+
+  monitoring:
+    enabled: true
+    metrics_port: 8000
+    dashboard_port: 3000
+
+# Staging Environment
+staging:
+  name: "staging"
+  description: "Staging environment for pre-production testing"
+
+  database:
+    host: "${STAGING_DB_HOST}"
+    port: 5432
+    name: "churn_staging"
+    user: "staging_user"
+    password: "${STAGING_DB_PASSWORD}"
+    ssl_mode: "require"
+
+  storage:
+    type: "s3"
+    bucket: "churn-staging-data"
+    region: "us-west-2"
+    access_key: "${STAGING_AWS_ACCESS_KEY}"
+    secret_key: "${STAGING_AWS_SECRET_KEY}"
+
+  mlflow:
+    tracking_uri: "${STAGING_MLFLOW_URI}"
+    experiment_name: "customer_churn_staging"
+
+  monitoring:
+    enabled: true
+    metrics_endpoint: "${STAGING_METRICS_ENDPOINT}"
+    alert_webhook: "${STAGING_ALERT_WEBHOOK}"
+
+# Production Environment
+production:
+  name: "prod"
+  description: "Production environment for live model serving"
+
+  database:
+    host: "${PROD_DB_HOST}"
+    port: 5432
+    name: "churn_prod"
+    user: "prod_user"
+    password: "${PROD_DB_PASSWORD}"
+    ssl_mode: "require"
+    connection_pool_size: 20
+
+  storage:
+    type: "s3"
+    bucket: "churn-prod-data"
+    region: "us-west-2"
+    access_key: "${PROD_AWS_ACCESS_KEY}"
+    secret_key: "${PROD_AWS_SECRET_KEY}"
+    encryption: "AES256"
+
+  mlflow:
+    tracking_uri: "${PROD_MLFLOW_URI}"
+    experiment_name: "customer_churn_prod"
+    registry_uri: "${PROD_MLFLOW_REGISTRY_URI}"
+
+  monitoring:
+    enabled: true
+    metrics_endpoint: "${PROD_METRICS_ENDPOINT}"
+    alert_webhook: "${PROD_ALERT_WEBHOOK}"
+    log_level: "WARNING"
+
+  security:
+    authentication: true
+    authorization: true
+    audit_logging: true
+
+# Common Configuration
+common:
+  python_version: "3.9"
+  dependencies:
+  - "pandas>=1.3.0"
+  - "numpy>=1.21.0"
+  - "scikit-learn>=1.0.0"
+  - "xgboost>=1.5.0"
+  - "mlflow>=1.20.0"
+  - "psycopg2-binary>=2.9.0"
+  - "boto3>=1.20.0"
+  - "pyyaml>=6.0"
+  - "click>=8.0.0"
+  - "joblib>=1.1.0"
+
+  resource_limits:
+    memory: "4GB"
+    cpu_cores: 2
+    max_execution_time: 3600 # seconds
+
+  logging:
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    rotation: "daily"
+    retention_days: 30
+
+# Feature Store Configuration
+feature_store:
+  offline_store:
+    type: "delta"
+    path: "s3://churn-features/offline"
+
+  online_store:
+    type: "redis"
+    host: "${REDIS_HOST}"
+    port: 6379
+    password: "${REDIS_PASSWORD}"
+
+  registry:
+    type: "sql"
+    path: "${FEATURE_REGISTRY_DB}"
+
+# Data Quality Configuration
+data_quality:
+  validation_rules:
+  - name: "not_null"
+    columns: [ "customer_id", "churn_date" ]
+
+  - name: "unique"
+    columns: [ "customer_id" ]
+
+  - name: "range"
+    columns:
+      age: [ 18, 100 ]
+      tenure: [ 0, null ]
+      monthly_charges: [ 0, null ]
+
+  - name: "regex"
+    columns:
+      email: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+      phone: '^\+?1?-?\.?\s?\(?([0-9]{3})\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})$'
+
+  quality_thresholds:
+    completeness: 0.95
+    uniqueness: 0.99
+    validity: 0.98
+
+# Security Configuration
+security:
+  encryption:
+    at_rest: true
+    in_transit: true
+    key_rotation_days: 90
+
+  access_control:
+    authentication_method: "oauth2"
+    authorization_model: "rbac"
+    session_timeout: 3600
+
+  compliance:
+    data_retention_days: 2555 # 7 years
+    audit_trail: true
+    gdpr_compliant: true
+
+# Performance Configuration
+performance:
+  caching:
+    enabled: true
+    ttl_seconds: 3600
+    max_size: "1GB"
+
+  parallelization:
+    max_workers: 4
+    chunk_size: 10000
+
+  optimization:
+    vectorization: true
+    memory_mapping: true
+    lazy_loading: true
